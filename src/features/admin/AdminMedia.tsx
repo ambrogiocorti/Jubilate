@@ -114,11 +114,21 @@ export function AdminRecordings() {
                 <div className="row row--between">
                   <div>
                     <strong>{m.title}</strong> <span className={`badge ${MEDIA_STATUS[m.status][1]}`}>{MEDIA_STATUS[m.status][0]}</span>
+                    {m.is_official && <> <span className="badge badge--success">Versione ufficiale</span></>}
                     <p className="small muted">{m.kind === 'youtube' ? 'YouTube' : m.kind.toUpperCase()}{song ? ` · ${song.title}` : ''}{m.performer ? ` · ${m.performer}` : ''} · diritti: {RIGHTS_LABEL[m.rights]}</p>
                   </div>
                   <div className="row" style={{ gap: 'var(--space-1)' }}>
                     {m.status !== 'published' && <Button size="sm" onClick={() => void setStatus(m, 'published')}>Pubblica</Button>}
                     {m.status === 'pending' && <Button size="sm" variant="danger-soft" onClick={() => void setStatus(m, 'rejected')}>Rifiuta</Button>}
+                    {m.kind === 'audio' && m.song_id && (
+                      <Button size="sm" onClick={async () => {
+                        try {
+                          await updateMediaAsset(m.id, m.is_official ? { is_official: false } : { is_official: true, status: 'published' });
+                          toast.success(m.is_official ? 'Non è più la versione ufficiale.' : 'Impostata come versione ufficiale: si ascolta con il tasto Riproduci.');
+                          load();
+                        } catch (e) { toast.error(friendlyError(e)); }
+                      }}>{m.is_official ? 'Togli ufficiale' : 'Rendi ufficiale'}</Button>
+                    )}
                     {m.status === 'published' && <Button size="sm" onClick={() => void setStatus(m, 'archived')}>Archivia</Button>}
                     <Button size="sm" variant="ghost" icon="trash" iconOnly onClick={() => setToDelete(m)}>Elimina {m.title}</Button>
                   </div>
@@ -148,6 +158,7 @@ function AddMediaDialog({ open, onClose, userId, onAdded }: { open: boolean; onC
   const [performer, setPerformer] = useState('');
   const [rights, setRights] = useState<RightsStatus>('own_work');
   const [songId, setSongId] = useState<string | null>(null);
+  const [official, setOfficial] = useState(true);
   const [picker, setPicker] = useState(false);
   const [busy, setBusy] = useState(false);
   const song = songId ? byId.get(songId) : undefined;
@@ -166,6 +177,7 @@ function AddMediaDialog({ open, onClose, userId, onAdded }: { open: boolean; onC
         await createMediaAsset({
           kind, title: title.trim(), song_id: songId, storage_path: path, mime_type: file.type, size_bytes: file.size,
           duration_seconds: kind === 'audio' ? await audioDuration(file) : null, performer: performer || null, rights, status: 'published',
+          is_official: kind === 'audio' && !!songId && official,
         });
       }
       toast.success('Elemento aggiunto.');
@@ -194,6 +206,12 @@ function AddMediaDialog({ open, onClose, userId, onAdded }: { open: boolean; onC
           </select>
         </Field>
         <div className="row"><span className="small">Canto: {song ? song.title : 'nessuno'}</span><Button size="sm" onClick={() => setPicker(true)}>Scegli</Button></div>
+        {kind === 'audio' && (
+          <label className="row small">
+            <input type="checkbox" checked={official && !!songId} disabled={!songId} onChange={(e) => setOfficial(e.target.checked)} />
+            Versione ufficiale del canto (si ascolta con il tasto Riproduci){!songId && ' — scegli prima il canto'}
+          </label>
+        )}
       </div>
       <SongPicker open={picker} onClose={() => setPicker(false)} onPick={(id) => { setSongId(id); setPicker(false); }} />
     </Dialog>

@@ -20,6 +20,8 @@ export interface MediaAsset {
   rights: RightsStatus;
   rights_note: string | null;
   status: MediaStatus;
+  /** Official version of the song, played by the "Riproduci" button. */
+  is_official: boolean;
   uploaded_by: string | null;
   created_at: string;
 }
@@ -32,12 +34,21 @@ export const ALLOWED_MIME: Record<MediaKind, string[]> = {
   youtube: [],
 };
 
-const COLS = 'id, song_id, kind, title, description, performer, duration_seconds, storage_path, external_url, mime_type, size_bytes, source, rights, rights_note, status, uploaded_by, created_at';
+const COLS = 'id, song_id, kind, title, description, performer, duration_seconds, storage_path, external_url, mime_type, size_bytes, source, rights, rights_note, status, is_official, uploaded_by, created_at';
 
 export async function fetchMedia(songId: string): Promise<MediaAsset[]> {
   const { data, error } = await supabase.from('media_assets').select(COLS).eq('song_id', songId).order('created_at');
   if (error) throw error;
   return data as MediaAsset[];
+}
+
+/** The published official recording of a song, if any. */
+export async function fetchOfficialAudio(songId: string): Promise<MediaAsset | null> {
+  const { data, error } = await supabase.from('media_assets').select(COLS)
+    .eq('song_id', songId).eq('kind', 'audio').eq('status', 'published').eq('is_official', true)
+    .maybeSingle();
+  if (error) throw error;
+  return data as MediaAsset | null;
 }
 
 export async function fetchAllMedia(status?: MediaStatus): Promise<MediaAsset[]> {

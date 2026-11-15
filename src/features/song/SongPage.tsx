@@ -25,6 +25,7 @@ import { loadSongSettings, saveSongSettings } from './songSettings';
 import { SongActionsDialog } from './SongActionsDialog';
 import { ScorePanel } from '../score/ScorePanel';
 import { MediaPanel } from '../media/MediaPanel';
+import { OfficialPlayButton } from '../media/OfficialPlayButton';
 
 export interface SongReaderProps {
   songId: string;
@@ -223,6 +224,7 @@ export function SongReader({ songId, arrangementId, live }: SongReaderProps) {
           <Button variant="ghost" size="sm" iconOnly icon="plus" onClick={() => update({ fontScale: prefs.fontScale + 0.1 })} disabled={prefs.fontScale >= 2.5}>
             Ingrandisci il testo
           </Button>
+          {isRegistered && song && !live && <OfficialPlayButton songId={song.id} />}
           {isRegistered && song && (
             <Button variant="ghost" size="sm" iconOnly icon="heart" aria-pressed={fav} onClick={async () => {
               const on = await favorites.toggle(song.id);
