@@ -19,10 +19,11 @@ import { NotFound } from '../../app/NotFound';
 import { AdminSongEditor, AdminSongList } from './AdminSongs';
 import { AdminContributionList, AdminContributionReview } from './AdminContributions';
 import { AdminRecordings, AdminScores } from './AdminMedia';
+import { AdminOfficial } from './AdminOfficial';
 
 const SECTIONS: [string, string][] = [
   ['', 'Panoramica'], ['canti', 'Canti'], ['proposte', 'Proposte'], ['utenti', 'Utenti'], ['direttori', 'Richieste direttore'],
-  ['categorie', 'Categorie'], ['spartiti', 'Spartiti'], ['registrazioni', 'Registrazioni'], ['stanze', 'Stanze'],
+  ['categorie', 'Categorie'], ['spartiti', 'Spartiti'], ['registrazioni', 'Registrazioni'], ['ufficiali', 'Versioni ufficiali'], ['stanze', 'Stanze'],
   ['attivita', 'Attività'], ['impostazioni', 'Impostazioni'], ['diritti', 'Diritti e fonti'],
 ];
 
@@ -49,6 +50,7 @@ export default function AdminRoutes() {
           <Route path="categorie" element={<Categories />} />
           <Route path="spartiti" element={<AdminScores />} />
           <Route path="registrazioni" element={<AdminRecordings />} />
+          <Route path="ufficiali" element={<AdminOfficial />} />
           <Route path="stanze" element={<Rooms />} />
           <Route path="attivita" element={<Activity />} />
           <Route path="impostazioni" element={<Settings />} />
