@@ -23,7 +23,8 @@ Prima riga della prima strofa
 Si-         Sol
 seconda riga della prima strofa
 
-Rit. Sol       Re
+Rit.
+Sol       Re
 Prima riga del ritornello
 seconda riga del ritornello
 
