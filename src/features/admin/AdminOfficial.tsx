@@ -13,6 +13,9 @@ import { friendlyError } from '../../lib/errors';
 import { Button } from '../../components/ui/Button';
 import { Alert, ListSkeleton } from '../../components/ui/Feedback';
 import { RIGHTS_LABEL } from './AdminSongs';
+import { createScore, fetchAllScores, updateScoreMeta } from '../../data/scores';
+import { candidateRights, candidateSource, cpdlSearchUrl, fetchCatalogScore, loadCatalog, searchCatalog, type CatalogItem, type ScoreSource } from '../../data/scoreSearch';
+import { ScoreViewer } from '../score/ScoreViewer';
 
 interface Candidate { videoId: string; title: string; channel: string; thumbnail: string | null }
 interface MatchResult { candidates?: Candidate[]; error?: string }
@@ -39,7 +42,7 @@ export function AdminOfficial() {
       <div className="stack-sm">
         <h2>Versioni ufficiali</h2>
         <p className="small muted">
-          La versione ufficiale si ascolta con il tasto Riproduci nella pagina del canto.
+          La versione ufficiale si ascolta con il tasto Riproduci nella pagina del canto; lo spartito ufficiale si vede nella modalità Spartito.
           {official && ` ${entries.length - missing.length} canti su ${entries.length} ne hanno una.`}
           {' '}Per vederle o cambiarle una per una vai in <Link to="/admin/registrazioni">Registrazioni</Link>.
         </p>
@@ -48,6 +51,7 @@ export function AdminOfficial() {
       {!official ? <ListSkeleton /> : (
         <>
           <YouTubeMatcher missing={missing} onSaved={load} />
+          <ScoreMatcher entries={entries} />
           <Mp3BulkUpload entries={entries} hasOfficial={withOfficial} onSaved={load} />
         </>
       )}
@@ -261,6 +265,155 @@ function Mp3BulkUpload({ entries, hasOfficial, onSaved }: { entries: LibraryEntr
           </div>
         </>
       )}
+    </section>
+  );
+}
+
+/**
+ * Bulk score matching: for the songs without a published official score,
+ * proposes the best free scores of Jubilate's catalogue (public domain / CC0,
+ * served with the app); the administrator previews and picks one per song.
+ */
+function ScoreMatcher({ entries }: { entries: LibraryEntry[] }) {
+  const toast = useToast();
+  const { user } = useAuth();
+  const [withScore, setWithScore] = useState<Set<string> | null>(null);
+  const [catalog, setCatalog] = useState<CatalogItem[] | null>(null);
+  const [shown, setShown] = useState<{ song: LibraryEntry; candidates: CatalogItem[] }[]>([]);
+  const [skipped, setSkipped] = useState<Set<string>>(new Set());
+  const [choice, setChoice] = useState<Record<string, string>>({});
+  const [preview, setPreview] = useState<{ id: string; xml: string | null } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const loadScores = () => fetchAllScores()
+    .then((all) => setWithScore(new Set(all.filter((x) => !x.owner_id && x.status === 'published' && x.song_id).map((x) => x.song_id!))))
+    .catch((e) => toast.error(friendlyError(e)));
+  useEffect(() => { void loadScores(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const seen = new Set([...shown.map((r) => r.song.id), ...skipped]);
+  const missing = withScore ? entries.filter((s) => !withScore.has(s.id)) : [];
+  const todo = missing.filter((s) => !seen.has(s.id));
+
+  const incorporate = async () => {
+    setBusy(true);
+    try {
+      const cat = catalog ?? await loadCatalog();
+      setCatalog(cat);
+      if (!cat.length) throw new Error('Il catalogo degli spartiti non è disponibile.');
+      const next: { song: LibraryEntry; candidates: CatalogItem[] }[] = [];
+      const noMatch = new Set(skipped);
+      for (const song of todo) {
+        if (next.length >= BATCH) break;
+        const candidates = searchCatalog(cat, song.title, 4);
+        if (candidates.length) next.push({ song, candidates });
+        else noMatch.add(song.id);
+      }
+      setSkipped(noMatch);
+      setShown((r) => [...r, ...next]);
+      setChoice((c) => ({ ...c, ...Object.fromEntries(next.map((r) => [r.song.id, r.candidates[0]!.i])) }));
+      if (!next.length) toast.success('Per i canti rimasti il catalogo non ha spartiti: cercali su CPDL dalla pagina del canto.');
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : friendlyError(e));
+    } finally { setBusy(false); }
+  };
+
+  const showPreview = async (item: CatalogItem) => {
+    if (preview?.id === item.i) return setPreview(null);
+    setPreview({ id: item.i, xml: null });
+    try { const xml = await fetchCatalogScore(item); setPreview((p) => (p?.id === item.i ? { id: item.i, xml } : p)); }
+    catch (e) { setPreview(null); toast.error(e instanceof Error ? e.message : 'Spartito non disponibile.'); }
+  };
+
+  const save = async () => {
+    if (!user) return;
+    const picks = shown.filter((r) => choice[r.song.id]);
+    if (!picks.length) return toast.error('Nessuno spartito scelto.');
+    setSaving(true);
+    let saved = 0;
+    try {
+      for (const r of picks) {
+        const item = r.candidates.find((c) => c.i === choice[r.song.id])!;
+        const xml = await fetchCatalogScore(item);
+        const src: ScoreSource = { site: 'Catalogo', id: item.i, title: item.t, composer: item.c, license: item.l };
+        const created = await createScore({
+          song_id: r.song.id, title: r.song.title.slice(0, 160), instrument: item.n > 1 ? 'choir' : 'voice',
+          official: true, ownerId: user.id, source: candidateSource(src), rights: candidateRights(src),
+        }, xml, 'Dal catalogo degli spartiti liberi');
+        await updateScoreMeta(created.id, { status: 'published' });
+        saved++;
+      }
+      toast.success(`${saved} spartiti incorporati.`);
+    } catch (e) {
+      toast.error(`${saved} incorporati, poi errore: ${friendlyError(e)}`);
+    } finally {
+      setSaving(false);
+      const done = new Set(picks.slice(0, saved).map((r) => r.song.id));
+      const none = shown.filter((r) => !choice[r.song.id]).map((r) => r.song.id);
+      setSkipped((s) => new Set([...s, ...none]));
+      setShown((rows) => rows.filter((r) => !done.has(r.song.id) && choice[r.song.id]));
+      setPreview(null);
+      void loadScores();
+    }
+  };
+
+  return (
+    <section className="panel panel__body stack" aria-labelledby="sc-h">
+      <div className="row row--between">
+        <h3 id="sc-h">Incorpora gli spartiti</h3>
+        {withScore && <span className="small muted">{missing.length} canti senza spartito ufficiale</span>}
+      </div>
+      <p className="small muted">
+        Cerco nel catalogo degli spartiti liberi (pubblico dominio o CC0) {BATCH} canti alla volta e ti propongo quelli col titolo più vicino.
+        Guarda l'anteprima, scegli quello giusto (o «nessuno») e salva: diventa lo spartito ufficiale, pubblicato.
+        Si trovano soprattutto i canti antichi e latini; per i canti moderni di solito non esistono spartiti liberi.
+      </p>
+      {shown.length > 0 && (
+        <ul role="list" className="list">
+          {shown.map(({ song, candidates }) => (
+            <li key={song.id} className="list-row stack-sm">
+              <div className="row row--between">
+                <strong>{songLabel(song)}</strong>
+                <a className="small" href={cpdlSearchUrl(song.title)} target="_blank" rel="noreferrer noopener">Cerca su CPDL</a>
+              </div>
+              <div className="stack-sm" role="radiogroup" aria-label={`Spartito per ${song.title}`}>
+                {candidates.map((c) => (
+                  <div key={c.i} className="stack-sm">
+                    <label className="row small" style={{ flexWrap: 'nowrap', alignItems: 'center' }}>
+                      <input type="radio" name={`sc-${song.id}`} checked={choice[song.id] === c.i} onChange={() => setChoice((x) => ({ ...x, [song.id]: c.i }))} />
+                      <span className="grow">
+                        {c.t} <span className="muted">· {[c.c, c.y ? 'con testo' : 'senza testo', c.n === 1 ? '1 parte' : `${c.n} parti`, c.l === 'cc0' ? 'CC0' : 'pubblico dominio'].filter(Boolean).join(' · ')}</span>
+                      </span>
+                      <Button size="sm" variant="ghost" onClick={() => void showPreview(c)} aria-expanded={preview?.id === c.i}>
+                        {preview?.id === c.i ? 'Chiudi' : 'Anteprima'}
+                      </Button>
+                    </label>
+                    {preview?.id === c.i && (
+                      <div className="panel" style={{ maxHeight: 420, overflow: 'auto', background: '#fff' }}>
+                        {preview.xml ? <ScoreViewer xml={preview.xml} scale={30} label={`Anteprima: ${c.t}`} /> : <p className="small muted panel__body">Carico l'anteprima…</p>}
+                      </div>
+                    )}
+                  </div>
+                ))}
+                <label className="row small">
+                  <input type="radio" name={`sc-${song.id}`} checked={choice[song.id] === ''} onChange={() => setChoice((x) => ({ ...x, [song.id]: '' }))} />
+                  Nessuno di questi
+                </label>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="row">
+        <Button icon="music" loading={busy} disabled={!withScore || !todo.length} onClick={() => void incorporate()}>
+          {withScore && !todo.length ? 'Nessun altro canto da cercare' : 'Incorpora spartiti'}
+        </Button>
+        {shown.length > 0 && (
+          <Button variant="primary" loading={saving} onClick={() => void save()}>
+            Salva {shown.filter((r) => choice[r.song.id]).length} spartiti scelti
+          </Button>
+        )}
+      </div>
     </section>
   );
 }
