@@ -120,7 +120,7 @@ export function AdminRecordings() {
                   <div className="row" style={{ gap: 'var(--space-1)' }}>
                     {m.status !== 'published' && <Button size="sm" onClick={() => void setStatus(m, 'published')}>Pubblica</Button>}
                     {m.status === 'pending' && <Button size="sm" variant="danger-soft" onClick={() => void setStatus(m, 'rejected')}>Rifiuta</Button>}
-                    {m.kind === 'audio' && m.song_id && (
+                    {(m.kind === 'audio' || m.kind === 'youtube') && m.song_id && (
                       <Button size="sm" onClick={async () => {
                         try {
                           await updateMediaAsset(m.id, m.is_official ? { is_official: false } : { is_official: true, status: 'published' });
@@ -168,7 +168,7 @@ function AddMediaDialog({ open, onClose, userId, onAdded }: { open: boolean; onC
     try {
       if (kind === 'youtube') {
         if (!youtubeId(url)) throw new Error('Link YouTube non valido.');
-        await createMediaAsset({ kind, title: title.trim(), song_id: songId, external_url: url.trim(), performer: performer || null, rights, status: 'published' });
+        await createMediaAsset({ kind, title: title.trim(), song_id: songId, external_url: url.trim(), performer: performer || null, rights, status: 'published', is_official: !!songId && official });
       } else {
         if (!file) throw new Error('Scegli un file.');
         const bad = validateUpload(file, kind);
@@ -206,7 +206,13 @@ function AddMediaDialog({ open, onClose, userId, onAdded }: { open: boolean; onC
           </select>
         </Field>
         <div className="row"><span className="small">Canto: {song ? song.title : 'nessuno'}</span><Button size="sm" onClick={() => setPicker(true)}>Scegli</Button></div>
-        {kind === 'audio' && (
+        {kind === 'youtube' && song && (
+          <a className="small" target="_blank" rel="noopener noreferrer"
+            href={`https://www.youtube.com/results?search_query=${encodeURIComponent(song.title + ' canto')}`}>
+            Cerca «{song.title}» su YouTube e incolla qui sopra il link del video ufficiale
+          </a>
+        )}
+        {(kind === 'audio' || kind === 'youtube') && (
           <label className="row small">
             <input type="checkbox" checked={official && !!songId} disabled={!songId} onChange={(e) => setOfficial(e.target.checked)} />
             Versione ufficiale del canto (si ascolta con il tasto Riproduci){!songId && ' — scegli prima il canto'}

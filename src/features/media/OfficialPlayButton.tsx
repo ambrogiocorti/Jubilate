@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { fetchOfficialAudio, signedUrl, type MediaAsset } from '../../data/media';
+import { createPortal } from 'react-dom';
+import { fetchOfficialMedia, signedUrl, youtubeId, type MediaAsset } from '../../data/media';
 import { Button } from '../../components/ui/Button';
 import { useToast } from '../../app/ToastProvider';
 
 /**
- * "Riproduci" button of the song toolbar: plays the official recording of the
- * song. Renders nothing when the song has no official recording or offline.
+ * "Riproduci" button of the song toolbar: plays the official version of the
+ * song, either an uploaded audio file or a YouTube video shown in a small
+ * floating player (the YouTube player must stay visible). Renders nothing when
+ * the song has no official version or the device is offline.
  */
 export function OfficialPlayButton({ songId }: { songId: string }) {
   const toast = useToast();
@@ -16,9 +19,10 @@ export function OfficialPlayButton({ songId }: { songId: string }) {
 
   useEffect(() => {
     setAsset(null);
+    setPlaying(false);
     if (!navigator.onLine) return;
     let cancelled = false;
-    fetchOfficialAudio(songId).then((a) => { if (!cancelled) setAsset(a); }).catch(() => undefined);
+    fetchOfficialMedia(songId).then((a) => { if (!cancelled) setAsset(a); }).catch(() => undefined);
     return () => { cancelled = true; };
   }, [songId]);
 
@@ -29,9 +33,10 @@ export function OfficialPlayButton({ songId }: { songId: string }) {
     audio.current = null;
   }, [songId]);
 
-  if (!asset?.storage_path) return null;
+  const videoId = asset?.kind === 'youtube' && asset.external_url ? youtubeId(asset.external_url) : null;
+  if (!asset || (asset.kind === 'audio' && !asset.storage_path) || (asset.kind === 'youtube' && !videoId)) return null;
 
-  const toggle = async () => {
+  const toggleAudio = async () => {
     let el = audio.current;
     if (el && !el.paused) return el.pause();
     setLoading(true);
@@ -54,12 +59,34 @@ export function OfficialPlayButton({ songId }: { songId: string }) {
     }
   };
 
+  const toggle = () => (videoId ? setPlaying((p) => !p) : void toggleAudio());
+
   return (
-    <Button
-      variant="ghost" size="sm" iconOnly icon={playing ? 'pause' : 'play'} loading={loading}
-      aria-pressed={playing} title={playing ? 'Pausa' : `Riproduci «${asset.title}»`} onClick={() => void toggle()}
-    >
-      {playing ? 'Metti in pausa il canto' : 'Riproduci il canto'}
-    </Button>
+    <>
+      <Button
+        variant="ghost" size="sm" iconOnly icon={playing ? (videoId ? 'stop' : 'pause') : 'play'} loading={loading}
+        aria-pressed={playing} title={playing ? 'Ferma' : `Riproduci «${asset.title}»`} onClick={toggle}
+      >
+        {playing ? (videoId ? 'Ferma il canto' : 'Metti in pausa il canto') : 'Riproduci il canto'}
+      </Button>
+      {videoId && playing && createPortal(
+        <div className="official-player no-print" role="region" aria-label={`Versione ufficiale: ${asset.title}`}>
+          <div className="official-player__bar">
+            <span className="small official-player__title">{asset.title}</span>
+            <Button variant="ghost" size="sm" iconOnly icon="x" onClick={() => setPlaying(false)}>Chiudi il lettore</Button>
+          </div>
+          <div className="official-player__frame">
+            <iframe
+              title={asset.title}
+              src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?autoplay=1&rel=0&playsinline=1`}
+              allow="autoplay; encrypted-media; picture-in-picture"
+              allowFullScreen
+              referrerPolicy="strict-origin-when-cross-origin"
+            />
+          </div>
+        </div>,
+        document.body,
+      )}
+    </>
   );
 }

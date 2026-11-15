@@ -42,10 +42,10 @@ export async function fetchMedia(songId: string): Promise<MediaAsset[]> {
   return data as MediaAsset[];
 }
 
-/** The published official recording of a song, if any. */
-export async function fetchOfficialAudio(songId: string): Promise<MediaAsset | null> {
+/** The published official version of a song (audio file or YouTube video), if any. */
+export async function fetchOfficialMedia(songId: string): Promise<MediaAsset | null> {
   const { data, error } = await supabase.from('media_assets').select(COLS)
-    .eq('song_id', songId).eq('kind', 'audio').eq('status', 'published').eq('is_official', true)
+    .eq('song_id', songId).in('kind', ['audio', 'youtube']).eq('status', 'published').eq('is_official', true)
     .maybeSingle();
   if (error) throw error;
   return data as MediaAsset | null;

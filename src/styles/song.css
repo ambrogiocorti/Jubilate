@@ -135,3 +135,25 @@
 /* Selected note scrolled into view stays clear of the header and of the editing panel. */
 .score-canvas g.note.is-selected { scroll-margin-top: calc(var(--topbar-h, 64px) + var(--space-4)); scroll-margin-bottom: calc(46dvh + var(--bottomnav-h)); }
 .score-studio-header h1 { font-size: 1.5rem; }
+
+/* Floating player for the official version of a song (YouTube embed). */
+.official-player {
+  position: fixed;
+  right: var(--space-4);
+  bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+  z-index: 300;
+  width: min(360px, calc(100vw - 2 * var(--space-4)));
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.2);
+  overflow: hidden;
+  font-family: var(--font-ui);
+}
+.official-player__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3); }
+.official-player__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.official-player__frame { position: relative; padding-top: 56.25%; }
+.official-player__frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+@media (max-width: 768px) {
+  .official-player { bottom: calc(var(--bottomnav-h) + var(--space-3) + env(safe-area-inset-bottom)); }
+}
