@@ -54,7 +54,7 @@ export function AdminSongList() {
     const nums = new Set(songs.filter((s) => !s.deleted_at && s.number).map((s) => s.number!));
     const max = Math.max(0, ...nums);
     const out: number[] = [];
-    for (let i = 1; i <= Math.min(max, 400); i++) if (!nums.has(i)) out.push(i);
+    for (let i = 1; i <= Math.min(max, 999); i++) if (!nums.has(i)) out.push(i);
     return out;
   }, [songs]);
 
@@ -63,7 +63,8 @@ export function AdminSongList() {
       <div className="row row--between">
         <h2>Canti</h2>
         <div className="row">
-          <ButtonLink to="/admin/canti/nuovo?importa=1" icon="upload">Importa da testo, PDF o immagine</ButtonLink>
+          <ButtonLink to="/admin/canti/importa-in-massa" icon="upload">Importa molti canti</ButtonLink>
+          <ButtonLink to="/admin/canti/nuovo?importa=1" icon="upload">Importa un canto</ButtonLink>
           <ButtonLink to="/admin/canti/nuovo" variant="primary" icon="plus">Nuovo canto</ButtonLink>
         </div>
       </div>
@@ -360,7 +361,7 @@ function ImportDialog({ open, onClose, onImport }: { open: boolean; onClose: () 
       <div className="stack">
         <Alert tone="info">Importa solo materiale di cui la parrocchia dispone dei diritti. Il risultato va sempre riletto: strofe, ritornelli e accordi possono richiedere correzioni manuali.</Alert>
         <Field label="File (PDF, immagine o testo)" hint="Il riconoscimento avviene nel browser: il file non viene caricato su server esterni. La prima volta l'OCR scarica circa 15 MB di dati.">
-          <input className="input" type="file" accept="application/pdf,image/png,image/jpeg,image/webp,text/plain" onChange={(e) => { const f = e.target.files?.[0]; if (f) void onFile(f); e.target.value = ''; }} />
+          <input className="input" type="file" accept="application/pdf,image/png,image/jpeg,image/webp,text/plain,.txt,.cho,.chopro,.crd,.pro" onChange={(e) => { const f = e.target.files?.[0]; if (f) void onFile(f); e.target.value = ''; }} />
         </Field>
         {progress && (
           <div className="stack-sm" aria-live="polite">

@@ -90,6 +90,69 @@ export async function extractText(file: File, onProgress?: OnProgress): Promise<
     return { text: await ocrCanvasOrImage(canvases, onProgress), method: 'ocr' };
   }
   if (/^image\/(png|jpeg|webp)$/.test(file.type)) return { text: await ocrCanvasOrImage([file], onProgress), method: 'ocr' };
-  if (file.type.startsWith('text/') || /\.txt$/i.test(file.name)) return { text: await file.text(), method: 'pdf-text' };
-  throw new Error('Formato non supportato: usa PDF, immagini (JPG, PNG, WebP) o testo.');
+  if (file.type.startsWith('text/') || /\.(txt|cho|chopro|crd|pro)$/i.test(file.name)) return { text: await file.text(), method: 'pdf-text' };
+  throw new Error('Formato non supportato: usa PDF, immagini (JPG, PNG, WebP), testo (.txt) o ChordPro.');
+}
+
+export type Rotation = 0 | 90 | 180 | 270;
+
+/** Draws an image rotated by the given angle (for photos taken upside down). */
+async function rotatedCanvas(file: File, rotation: Rotation): Promise<HTMLCanvasElement> {
+  const bitmap = await createImageBitmap(file);
+  const canvas = document.createElement('canvas');
+  const swap = rotation === 90 || rotation === 270;
+  canvas.width = swap ? bitmap.height : bitmap.width;
+  canvas.height = swap ? bitmap.width : bitmap.height;
+  const ctx = canvas.getContext('2d')!;
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  ctx.rotate((rotation * Math.PI) / 180);
+  ctx.drawImage(bitmap, -bitmap.width / 2, -bitmap.height / 2);
+  bitmap.close();
+  return canvas;
+}
+
+/**
+ * Extracts the text of many files in order, reusing a single OCR engine for all
+ * the images (much faster than one engine per photo). Text and PDF files are
+ * read with extractText().
+ */
+export async function extractMany(
+  items: { file: File; rotation: Rotation }[],
+  onProgress?: OnProgress,
+  signal?: AbortSignal,
+): Promise<string[]> {
+  const out: string[] = [];
+  const isImage = (f: File) => /^image\/(png|jpeg|webp)$/.test(f.type);
+  type OcrWorker = Awaited<ReturnType<typeof import('tesseract.js')['createWorker']>>;
+  let worker: OcrWorker | null = null;
+  let current = 0;
+  try {
+    for (const [i, { file, rotation }] of items.entries()) {
+      if (signal?.aborted) throw new DOMException('Annullato', 'AbortError');
+      current = i;
+      const label = `File ${i + 1} di ${items.length} (${file.name})`;
+      if (!isImage(file)) {
+        const r = await extractText(file, (p) => onProgress?.({ stage: `${label}: ${p.stage}`, progress: (i + p.progress) / items.length }));
+        out.push(r.text);
+        continue;
+      }
+      if (file.size > 30 * 1024 * 1024) throw new Error(`${file.name} supera il limite di 30 MB.`);
+      if (!worker) {
+        onProgress?.({ stage: 'Preparazione del riconoscimento del testo…', progress: i / items.length });
+        const { createWorker } = await import('tesseract.js');
+        worker = await createWorker(['ita', 'lat'], 1, {
+          logger: (m: { status: string; progress: number }) => {
+            if (m.status === 'recognizing text') onProgress?.({ stage: `File ${current + 1} di ${items.length}: riconoscimento del testo…`, progress: (current + m.progress) / items.length });
+          },
+        });
+      }
+      onProgress?.({ stage: label, progress: i / items.length });
+      const source = rotation ? await rotatedCanvas(file, rotation) : file;
+      const { data } = await worker.recognize(source);
+      out.push(data.text);
+    }
+    return out;
+  } finally {
+    if (worker) await worker.terminate();
+  }
 }

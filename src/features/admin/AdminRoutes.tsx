@@ -17,6 +17,7 @@ import { Field } from '../../components/ui/Field';
 import { Alert, EmptyState, ListSkeleton, Spinner } from '../../components/ui/Feedback';
 import { NotFound } from '../../app/NotFound';
 import { AdminSongEditor, AdminSongList } from './AdminSongs';
+import { AdminBulkImport } from './AdminBulkImport';
 import { AdminContributionList, AdminContributionReview } from './AdminContributions';
 import { AdminRecordings, AdminScores } from './AdminMedia';
 import { AdminOfficial } from './AdminOfficial';
@@ -42,6 +43,7 @@ export default function AdminRoutes() {
         <Routes>
           <Route index element={<Overview />} />
           <Route path="canti" element={<AdminSongList />} />
+          <Route path="canti/importa-in-massa" element={<AdminBulkImport />} />
           <Route path="canti/:songId" element={<AdminSongEditor />} />
           <Route path="proposte" element={<AdminContributionList />} />
           <Route path="proposte/:contributionId" element={<AdminContributionReview />} />
