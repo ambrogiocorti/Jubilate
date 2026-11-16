@@ -31,7 +31,11 @@ export function AdminOfficial() {
   const { entries } = useLibrary();
   const [official, setOfficial] = useState<MediaAsset[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const load = () => fetchAllMedia('published').then((m) => setOfficial(m.filter((x) => x.is_official))).catch((e) => setError(friendlyError(e)));
+  const [pdfSongs, setPdfSongs] = useState<Set<string | null>>(new Set());
+  const load = () => fetchAllMedia('published').then((m) => {
+    setOfficial(m.filter((x) => x.is_official));
+    setPdfSongs(new Set(m.filter((x) => x.kind === 'pdf').map((x) => x.song_id)));
+  }).catch((e) => setError(friendlyError(e)));
   useEffect(() => { void load(); }, []);
 
   const withOfficial = useMemo(() => new Set(official?.map((m) => m.song_id)), [official]);
@@ -52,7 +56,8 @@ export function AdminOfficial() {
         <>
           <YouTubeMatcher missing={missing} onSaved={load} />
           <ScoreMatcher entries={entries} />
-          <Mp3BulkUpload entries={entries} hasOfficial={withOfficial} onSaved={load} />
+          <BulkUpload kind="audio" entries={entries} hasExisting={withOfficial} onSaved={load} />
+          <BulkUpload kind="pdf" entries={entries} hasExisting={pdfSongs} onSaved={load} />
         </>
       )}
     </div>
@@ -184,7 +189,8 @@ export function matchFile(name: string, entries: LibraryEntry[]): string {
   return partial?.id ?? '';
 }
 
-function Mp3BulkUpload({ entries, hasOfficial, onSaved }: { entries: LibraryEntry[]; hasOfficial: Set<string | null>; onSaved: () => void }) {
+function BulkUpload({ kind, entries, hasExisting, onSaved }: { kind: 'audio' | 'pdf'; entries: LibraryEntry[]; hasExisting: Set<string | null>; onSaved: () => void }) {
+  const pdf = kind === 'pdf';
   const toast = useToast();
   const { user } = useAuth();
   const [rows, setRows] = useState<{ file: File; songId: string; problem: string | null }[]>([]);
@@ -193,7 +199,7 @@ function Mp3BulkUpload({ entries, hasOfficial, onSaved }: { entries: LibraryEntr
   const [progress, setProgress] = useState<number | null>(null);
 
   const pick = (files: FileList | null) => {
-    setRows(Array.from(files ?? []).map((file) => ({ file, songId: matchFile(file.name, entries), problem: validateUpload(file, 'audio') })));
+    setRows(Array.from(files ?? []).map((file) => ({ file, songId: matchFile(file.name, entries), problem: validateUpload(file, kind) })));
   };
   const ready = rows.filter((r) => r.songId && !r.problem);
 
@@ -206,14 +212,14 @@ function Mp3BulkUpload({ entries, hasOfficial, onSaved }: { entries: LibraryEntr
         const song = entries.find((s) => s.id === r.songId)!;
         const path = await uploadMediaFile(r.file, user.id);
         await createMediaAsset({
-          kind: 'audio', song_id: r.songId, title: song.title.slice(0, 160), storage_path: path, mime_type: r.file.type,
-          size_bytes: r.file.size, duration_seconds: await audioDuration(r.file), source: r.file.name.slice(0, 500),
-          rights, rights_note: note.trim() || null, status: 'published', is_official: true,
+          kind, song_id: r.songId, title: (pdf ? `Spartito – ${song.title}` : song.title).slice(0, 160), storage_path: path, mime_type: r.file.type,
+          size_bytes: r.file.size, duration_seconds: pdf ? null : await audioDuration(r.file), source: r.file.name.slice(0, 500),
+          rights, rights_note: note.trim() || null, status: 'published', is_official: !pdf,
         });
         done++;
         setProgress(done);
       }
-      toast.success(`${done} file caricati come versione ufficiale.`);
+      toast.success(pdf ? `${done} spartiti PDF caricati.` : `${done} file caricati come versione ufficiale.`);
       setRows([]);
     } catch (e) {
       toast.error(`${done} caricati, poi errore: ${friendlyError(e)}`);
@@ -222,13 +228,15 @@ function Mp3BulkUpload({ entries, hasOfficial, onSaved }: { entries: LibraryEntr
   };
 
   return (
-    <section className="panel panel__body stack" aria-labelledby="mp3-h">
-      <h3 id="mp3-h">Carica più MP3 insieme</h3>
+    <section className="panel panel__body stack" aria-labelledby={`bulk-${kind}-h`}>
+      <h3 id={`bulk-${kind}-h`}>{pdf ? 'Carica più spartiti PDF insieme' : 'Carica più MP3 insieme'}</h3>
       <p className="small muted">
-        Scegli i file: li abbino ai canti dal numero all'inizio del nome (per esempio «123 - Santo.mp3») o dal titolo.
-        Controlla gli abbinamenti, poi carica. Ogni file diventa la versione ufficiale del suo canto. Al massimo 50 MB per file.
+        Scegli i file: li abbino ai canti dal numero all'inizio del nome (per esempio «123 - Santo.{pdf ? 'pdf' : 'mp3'}») o dal titolo.
+        Controlla gli abbinamenti, poi carica.{' '}
+        {pdf ? 'Gli spartiti si vedono nella modalità Spartito della pagina del canto.' : 'Ogni file diventa la versione ufficiale del suo canto.'}
+        {' '}Al massimo 50 MB per file.
       </p>
-      <input className="input" type="file" accept="audio/*" multiple onChange={(e) => pick(e.target.files)} aria-label="File audio" />
+      <input className="input" type="file" accept={pdf ? 'application/pdf' : 'audio/*'} multiple onChange={(e) => pick(e.target.files)} aria-label={pdf ? 'File PDF' : 'File audio'} />
       {rows.length > 0 && (
         <>
           <div className="table-wrap">
@@ -242,7 +250,7 @@ function Mp3BulkUpload({ entries, hasOfficial, onSaved }: { entries: LibraryEntr
                       <select className="select" aria-label={`Canto per ${r.file.name}`} value={r.songId} disabled={!!r.problem}
                         onChange={(e) => setRows((rs) => rs.map((x, j) => (j === i ? { ...x, songId: e.target.value } : x)))}>
                         <option value="">— non caricare —</option>
-                        {entries.map((s) => <option key={s.id} value={s.id}>{songLabel(s)}{hasOfficial.has(s.id) ? ' (sostituisce la versione attuale)' : ''}</option>)}
+                        {entries.map((s) => <option key={s.id} value={s.id}>{songLabel(s)}{hasExisting.has(s.id) ? (pdf ? ' (ha già un PDF)' : ' (sostituisce la versione attuale)') : ''}</option>)}
                       </select>
                     </td>
                   </tr>

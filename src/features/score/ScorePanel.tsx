@@ -6,6 +6,8 @@ import { friendlyError } from '../../lib/errors';
 import { Button, ButtonLink } from '../../components/ui/Button';
 import { Alert, EmptyState, Spinner } from '../../components/ui/Feedback';
 import { ScoreViewer } from './ScoreViewer';
+import { PdfScoreViewer } from './PdfScoreViewer';
+import { fetchMedia, signedUrl, type MediaAsset } from '../../data/media';
 
 const ZOOM_KEY = 'jubilate.scoreZoom';
 const readZoom = () => {
@@ -25,20 +27,27 @@ export function ScorePanel({ songId }: { songId: string }) {
   const [xml, setXml] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [zoom, setZoom] = useState(readZoom);
+  const [pdfs, setPdfs] = useState<MediaAsset[]>([]);
 
   useEffect(() => {
     if (!isRegistered) return;
     setScores(null);
-    fetchSongScores(songId)
-      .then((list) => {
+    Promise.all([
+      fetchSongScores(songId),
+      navigator.onLine ? fetchMedia(songId).catch(() => [] as MediaAsset[]) : Promise.resolve([] as MediaAsset[]),
+    ])
+      .then(([list, media]) => {
         const visible = list.filter((s) => s.current_version_id && (s.owner_id || s.status === 'published' || isAdmin));
+        const sheets = media.filter((m) => m.kind === 'pdf' && m.status === 'published' && m.storage_path);
+        setPdfs(sheets);
         setScores(visible);
-        setActiveId(visible[0]?.id ?? null);
+        setActiveId(visible[0]?.id ?? (sheets[0] ? `pdf:${sheets[0].id}` : null));
       })
       .catch((e) => setError(friendlyError(e)));
   }, [songId, isRegistered, isAdmin]);
 
   const active = scores?.find((s) => s.id === activeId) ?? null;
+  const activePdf = activeId?.startsWith('pdf:') ? pdfs.find((m) => `pdf:${m.id}` === activeId) ?? null : null;
   useEffect(() => {
     setXml(null);
     if (!active) return;
@@ -60,7 +69,7 @@ export function ScorePanel({ songId }: { songId: string }) {
   }
   if (error) return <Alert tone="danger">{error}</Alert>;
   if (!scores) return <Spinner label="Ricerca degli spartiti…" />;
-  if (scores.length === 0) {
+  if (scores.length === 0 && pdfs.length === 0) {
     return (
       <EmptyState
         icon="music"
@@ -80,14 +89,21 @@ export function ScorePanel({ songId }: { songId: string }) {
   return (
     <div className="stack" style={{ fontFamily: 'var(--font-ui)' }}>
       <div className="row row--between">
-        {scores.length > 1 ? (
+        {scores.length + pdfs.length > 1 ? (
           <div className="chips" role="group" aria-label="Spartiti disponibili">
             {scores.map((s) => (
               <button key={s.id} type="button" className="chip" aria-pressed={s.id === activeId} onClick={() => setActiveId(s.id)}>
                 {s.title} · {INSTRUMENT_LABEL[s.instrument]}{s.owner_id ? ' (personale)' : ''}
               </button>
             ))}
+            {pdfs.map((m) => (
+              <button key={m.id} type="button" className="chip" aria-pressed={`pdf:${m.id}` === activeId} onClick={() => setActiveId(`pdf:${m.id}`)}>
+                {m.title} · PDF
+              </button>
+            ))}
           </div>
+        ) : activePdf ? (
+          <p className="small muted">{activePdf.title} · PDF</p>
         ) : (
           <p className="small muted">{active?.title} · {active && INSTRUMENT_LABEL[active.instrument]}{active?.owner_id ? ' (personale)' : ''}</p>
         )}
@@ -97,8 +113,9 @@ export function ScorePanel({ songId }: { songId: string }) {
           <Button size="sm" icon="plus" iconOnly onClick={() => changeZoom(10)} disabled={zoom >= 150}>Ingrandisci</Button>
         </div>
       </div>
-      {active?.status !== 'published' && !active?.owner_id && <Alert tone="warning">Spartito ufficiale non ancora pubblicato: lo vedi perché sei amministratore.</Alert>}
-      {xml ? <ScoreViewer xml={xml} scale={zoom} label={`Spartito: ${active?.title ?? ''}`} /> : <Spinner label="Caricamento dello spartito…" />}
+      {activePdf && <PdfScoreViewer key={activePdf.id} resolveUrl={() => signedUrl(activePdf.storage_path!)} scale={zoom} label={`Spartito: ${activePdf.title}`} />}
+      {active && active.status !== 'published' && !active.owner_id && <Alert tone="warning">Spartito ufficiale non ancora pubblicato: lo vedi perché sei amministratore.</Alert>}
+      {active && (xml ? <ScoreViewer xml={xml} scale={zoom} label={`Spartito: ${active.title}`} /> : <Spinner label="Caricamento dello spartito…" />)}
       {active && (
         <div className="row">
           <ButtonLink size="sm" icon="edit" to={active.owner_id || isAdmin ? `/spartiti/${active.id}` : `/spartiti/nuovo?da=${active.id}&canto=${songId}`}>
