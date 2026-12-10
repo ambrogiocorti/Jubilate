@@ -39,4 +39,6 @@ export const env = {
   // Who runs this installation, shown in the privacy notice (public values).
   privacyOwner: (import.meta.env.VITE_PRIVACY_OWNER as string | undefined)?.trim() || '',
   privacyContact: (import.meta.env.VITE_PRIVACY_CONTACT as string | undefined)?.trim() || '',
+  // Address for support, privacy requests and rights reports (contact page).
+  contactEmail: (import.meta.env.VITE_PRIVACY_CONTACT as string | undefined)?.trim() || 'corti.ambro@gmail.com',
 };

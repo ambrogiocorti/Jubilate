@@ -42,6 +42,9 @@ const ToolsPage = lazy(() => import('./features/tools/ToolsPage'));
 const OfflinePage = lazy(() => import('./features/offline/OfflinePage'));
 const PrivacyPage = lazy(() => import('./features/legal/PrivacyPage'));
 const RightsPage = lazy(() => import('./features/legal/RightsPage'));
+const CookiePage = lazy(() => import('./features/legal/CookiePage'));
+const TermsPage = lazy(() => import('./features/legal/TermsPage'));
+const ContactPage = lazy(() => import('./features/legal/ContactPage'));
 const ScoreStudioPage = lazy(() => import('./features/score/ScoreStudioPage'));
 const AdminRoutes = lazy(() => import('./features/admin/AdminRoutes'));
 
@@ -70,6 +73,9 @@ export function App() {
                     <Route path="offline" element={<OfflinePage />} />
                     <Route path="privacy" element={<PrivacyPage />} />
                     <Route path="diritti" element={<RightsPage />} />
+                    <Route path="cookie" element={<CookiePage />} />
+                    <Route path="termini" element={<TermsPage />} />
+                    <Route path="contatti" element={<ContactPage />} />
                     <Route path="condivisi/raccolta/:token" element={<SharedCollectionPage />} />
                     <Route element={<RequireAuth />}>
                       <Route path="profilo" element={<ProfilePage />} />

@@ -4,7 +4,7 @@ import { signIn } from './helpers';
 import { sql, USERS } from './env';
 
 /** Automated WCAG 2.x A/AA checks (axe-core) on the main pages. Not a substitute for a manual audit. */
-const pages = ['/', '/accedi', '/registrati', '/stanze', '/privacy', '/diritti'];
+const pages = ['/', '/accedi', '/registrati', '/stanze', '/privacy', '/diritti', '/cookie', '/termini', '/contatti'];
 
 for (const path of pages) {
   test(`accessibilità (visitatore) ${path}`, async ({ page }) => {

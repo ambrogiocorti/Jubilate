@@ -140,13 +140,16 @@ export default function ProfilePage() {
         </section>
       )}
       <section className="panel panel__body stack-sm" aria-labelledby="p-privacy">
-        <h2 id="p-privacy" style={{ fontSize: 'var(--text-lg)' }}>Privacy e diritti</h2>
+        <h2 id="p-privacy" style={{ fontSize: 'var(--text-lg)' }}>Privacy, termini e contatti</h2>
         <p className="small muted" style={{ margin: 0 }}>
-          Leggi quali dati conserva l'app, come chiederne una copia e quali canti si possono inserire.
+          Leggi quali dati conserva l'app, come chiederne una copia, le regole d'uso e a chi scrivere per assistenza.
         </p>
-        <div className="row" style={{ gap: 'var(--space-2)' }}>
+        <div className="row" style={{ gap: 'var(--space-2)', flexWrap: 'wrap' }}>
           <ButtonLink to="/privacy" size="sm" icon="shield">Informativa privacy</ButtonLink>
           <ButtonLink to="/diritti" size="sm" icon="music">Diritti dei canti</ButtonLink>
+          <ButtonLink to="/cookie" size="sm" icon="info">Cookie policy</ButtonLink>
+          <ButtonLink to="/termini" size="sm" icon="file">Termini d'uso</ButtonLink>
+          <ButtonLink to="/contatti" size="sm" icon="send">Contatti e supporto</ButtonLink>
         </div>
       </section>
 

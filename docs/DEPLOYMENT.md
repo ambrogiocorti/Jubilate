@@ -46,7 +46,8 @@ Indirizzo: **https://jubilate-deo.it** (dominio personalizzato su GitHub Pages; 
 
 ## 5. Backup e ripristino
 
-- Il piano gratuito di Supabase non include backup giornalieri ripristinabili: esportare periodicamente il database con `npx supabase db dump --data-only -f backup-AAAA-MM-GG.sql` (e `--schema public` per lo schema) e conservare i file in un luogo sicuro.
+- Il piano gratuito di Supabase non include backup ripristinabili. Il workflow `.github/workflows/supabase-backup.yml` fa ogni domenica una copia di ruoli, schema e dati (account compresi), la cifra con GPG e la conserva 90 giorni tra gli artifact delle Actions. Servono due segreti del repository: `SUPABASE_DB_URL` (stringa di connessione «Session pooler» dal pulsante Connect della dashboard Supabase, con la password) e `BACKUP_PASSPHRASE` (una frase segreta da conservare a parte). Senza segreti il workflow si limita a un avviso. Per aprire un backup: `gpg --decrypt jubilate-backup-AAAA-MM-GG.tar.gz.gpg | tar xz`.
+- Il piano gratuito mette in pausa i progetti inattivi da circa una settimana: `.github/workflows/supabase-keepalive.yml` legge un canto dall'API pubblica il lunedì e il giovedì (nessun segreto richiesto) e si riattiva da solo, perché GitHub spegne i workflow programmati dopo 60 giorni senza commit. Se il progetto risulta comunque in pausa, ripristinarlo dalla dashboard Supabase.
 - Il bucket `media` va copiato separatamente (CLI Storage o S3).
 - Ripristino: nuovo progetto, `db push` delle migrazioni, poi `psql` del dump dei dati.
 - Le revisioni dei canti e le versioni degli spartiti non vengono mai cancellate dall'app: un errore di modifica si annulla ripristinando una revisione dall'Amministrazione.

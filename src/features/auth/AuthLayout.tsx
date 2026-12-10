@@ -1,6 +1,7 @@
 import { publicAsset } from '../../lib/env';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { LegalLinks } from '../legal/LegalPage';
 
 export function AuthLayout({ title, subtitle, children, footer }: { title: string; subtitle?: string; children: ReactNode; footer?: ReactNode }) {
   return (
@@ -15,6 +16,7 @@ export function AuthLayout({ title, subtitle, children, footer }: { title: strin
           {children}
         </div>
         {footer && <p className="small muted" style={{ textAlign: 'center' }}>{footer}</p>}
+        <LegalLinks />
       </div>
     </main>
   );

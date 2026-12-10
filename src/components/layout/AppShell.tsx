@@ -30,6 +30,7 @@ function useNav() {
     ...(isRegistered ? [{ to: '/strumenti', label: 'Metronomo', icon: 'metronome' as IconName }] : []),
   ];
   const device: NavItem[] = [{ to: '/offline', label: 'Disponibili offline', icon: 'download' }];
+  const help: NavItem[] = [{ to: '/contatti', label: 'Contatti e supporto', icon: 'info' }];
   const admin: NavItem[] = isAdmin ? [{ to: '/admin', label: 'Amministrazione', icon: 'shield' }] : [];
   const bottom: NavItem[] = [
     { to: '/', label: 'Libretto', icon: 'library', end: true },
@@ -38,7 +39,7 @@ function useNav() {
     ...(isDirector ? [{ to: '/celebrazioni', label: 'Scalette', icon: 'calendar' as IconName }] : []),
     isRegistered ? { to: '/profilo', label: 'Profilo', icon: 'user' } : { to: '/accedi', label: 'Accedi', icon: 'logIn' },
   ];
-  return { main, personal, choir, device, admin, bottom };
+  return { main, personal, choir, device, help, admin, bottom };
 }
 
 function NavGroup({ label, items }: { label?: string; items: NavItem[] }) {
@@ -96,6 +97,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
         <NavGroup label="Coro e celebrazioni" items={nav.choir} />
         <NavGroup label="Dispositivo" items={nav.device} />
         <NavGroup label="Parrocchia" items={nav.admin} />
+        <NavGroup label="Aiuto" items={nav.help} />
         <div className="sidebar__footer">
           {isRegistered ? (
             <NavLink to="/profilo" className="nav-link">

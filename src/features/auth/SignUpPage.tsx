@@ -80,7 +80,8 @@ export default function SignUpPage() {
           <input className="input" type="password" autoComplete="new-password" required value={password} onChange={(e) => setPassword(e.target.value)} onBlur={() => setTouched(true)} />
         </Field>
         <p className="small muted" style={{ margin: 0 }}>
-          Registrandoti dichiari di aver letto l'<Link to="/privacy">informativa privacy</Link>. Se inserisci canti o spartiti,
+          Registrandoti accetti i <Link to="/termini">termini d'uso</Link> e dichiari di aver letto l'<Link to="/privacy">informativa privacy</Link> e
+          la <Link to="/cookie">cookie policy</Link>. Se inserisci canti o spartiti,
           rispetta i <Link to="/diritti">diritti degli autori</Link>.
         </p>
         <Button type="submit" variant="primary" size="lg" block loading={busy} disabled={!email || !password}>

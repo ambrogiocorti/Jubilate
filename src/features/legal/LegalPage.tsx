@@ -2,12 +2,12 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 /** Shared layout for the privacy notice and the rights page: readable text column. */
-export function LegalPage({ title, updated, children }: { title: string; updated: string; children: ReactNode }) {
+export function LegalPage({ title, updated, children }: { title: string; updated?: string; children: ReactNode }) {
   return (
     <article className="legal stack" style={{ maxWidth: '72ch', margin: '0 auto' }}>
       <header className="stack-sm">
         <h1>{title}</h1>
-        <p className="small muted" style={{ margin: 0 }}>Ultimo aggiornamento: {updated}</p>
+        {updated && <p className="small muted" style={{ margin: 0 }}>Ultimo aggiornamento: {updated}</p>}
       </header>
       {children}
     </article>
@@ -18,9 +18,15 @@ export function LegalPage({ title, updated, children }: { title: string; updated
 export function LegalLinks() {
   return (
     <nav className="legal-links small" aria-label="Informazioni legali">
-      <Link to="/privacy">Informativa privacy</Link>
+      <Link to="/privacy">Privacy</Link>
       <span aria-hidden="true">·</span>
-      <Link to="/diritti">Diritti dei canti e degli spartiti</Link>
+      <Link to="/cookie">Cookie</Link>
+      <span aria-hidden="true">·</span>
+      <Link to="/termini">Termini d'uso</Link>
+      <span aria-hidden="true">·</span>
+      <Link to="/diritti">Diritti dei canti</Link>
+      <span aria-hidden="true">·</span>
+      <Link to="/contatti">Contatti</Link>
     </nav>
   );
 }

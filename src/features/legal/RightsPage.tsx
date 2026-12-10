@@ -3,7 +3,7 @@ import { LegalPage } from './LegalPage';
 
 /** Who owns songs and scores, what may be added to Jubilate Deo and how to report a problem. */
 export default function RightsPage() {
-  const contact = env.privacyContact;
+  const contact = env.contactEmail;
   return (
     <LegalPage title="Diritti dei canti e degli spartiti" updated="11 novembre 2026">
       <p>
