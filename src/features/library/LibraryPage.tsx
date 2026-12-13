@@ -176,7 +176,7 @@ export function LibraryPage() {
           <>
             <p className="visually-hidden">{results.length} risultati</p>
             <ul role="list" className="list">
-              {results.slice(0, 400).map((s) => (
+              {results.map((s) => (
                 <li key={s.id}>
                   <Link to={`/canti/${s.id}`} className="list-row">
                     <span className="list-row__num">{s.number ?? '—'}</span>
