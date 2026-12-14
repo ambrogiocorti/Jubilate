@@ -1,0 +1,43 @@
+{
+  "packageId": "it.jubilatedeo.app",
+  "host": "jubilate-deo.it",
+  "name": "Jubilate Deo",
+  "launcherName": "Jubilate Deo",
+  "display": "standalone",
+  "themeColor": "#5C0A00",
+  "themeColorDark": "#5C0A00",
+  "navigationColor": "#5C0A00",
+  "navigationColorDark": "#000000",
+  "navigationDividerColor": "#5C0A00",
+  "navigationDividerColorDark": "#000000",
+  "backgroundColor": "#FFFFFF",
+  "enableNotifications": false,
+  "startUrl": "/",
+  "iconUrl": "http://127.0.0.1:8765/icon-512.png",
+  "maskableIconUrl": "http://127.0.0.1:8765/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./jubilate-upload.jks",
+    "alias": "jubilate"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://jubilate-deo.it/",
+  "minSdkVersion": 24,
+  "orientation": "default",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "displayOverride": [],
+  "appVersion": "1.0.0"
+}
