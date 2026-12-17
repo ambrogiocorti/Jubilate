@@ -21,7 +21,7 @@ plugins {
 }
 
 def twaManifest = [
-    applicationId: 'it.jubilatedeo.libretto',
+    applicationId: 'it.jubilate_deo.canti',
     hostName: 'jubilate-deo.it', // The domain being opened in the TWA.
     launchUrl: '/', // The start path for the TWA. Must be relative to the domain.
     name: 'Jubilate Deo', // The application name.
@@ -52,9 +52,9 @@ def twaManifest = [
 
 android {
     compileSdkVersion 36
-    namespace "it.jubilatedeo.libretto"
+    namespace "it.jubilate_deo.canti"
     defaultConfig {
-        applicationId "it.jubilatedeo.libretto"
+        applicationId "it.jubilate_deo.canti"
         minSdkVersion 24
         targetSdkVersion 36
         // Ogni build di GitHub Actions usa il numero della run, così il Play Store

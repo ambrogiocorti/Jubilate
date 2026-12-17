@@ -1,4 +1,4 @@
-package it.jubilatedeo.libretto;
+package it.jubilate_deo.canti;
 
 
 

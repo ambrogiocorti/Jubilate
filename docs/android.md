@@ -3,7 +3,7 @@
 L'app Android è una Trusted Web Activity: apre https://jubilate-deo.it a schermo
 intero, senza barra degli indirizzi, e si aggiorna da sola quando si aggiorna il sito.
 
-- Progetto: cartella `android/` (generato con Bubblewrap, pacchetto `it.jubilatedeo.libretto`).
+- Progetto: cartella `android/` (generato con Bubblewrap, pacchetto `it.jubilate_deo.canti`).
 - Build: Actions > "App Android (Play Store)" > Run workflow. Scarica l'artifact
   con il file `.aab` (da caricare sul Play Store) e il file `.apk` (per provarla).
 - Firma: chiave di caricamento nei secret `ANDROID_KEYSTORE_BASE64` e
