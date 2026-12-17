@@ -3,7 +3,7 @@
     "relation": ["delegate_permission/common.handle_all_urls"],
     "target": {
       "namespace": "android_app",
-      "package_name": "it.jubilatedeo.app",
+      "package_name": "it.jubilatedeo.libretto",
       "sha256_cert_fingerprints": [
         "36:84:6D:79:4D:3B:78:15:94:D3:19:C9:07:D5:62:D2:B0:B7:E2:7E:59:0C:1A:38:D3:92:5B:1A:91:07:42:E5"
       ]
